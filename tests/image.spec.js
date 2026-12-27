@@ -41,6 +41,8 @@ test("select, drop, convert, compare, save and clear", async ({ page }) => {
   await page.locator(".preview").first().click();
   await expect(page.locator("dialog")).toContainText("1920 × 480");
   await page.click("#close");
+  if (await page.locator("#mode").isEnabled())
+    await page.selectOption("#mode", "download");
   const download = page.waitForEvent("download");
   await page.click("#zip");
   const zip = unzipSync(await readFile(await (await download).path()));
@@ -98,4 +100,104 @@ test("mobile layout", async ({ page }) => {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(360);
   }
+});
+
+test("system dark mode and manual preference across pages", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await page.click("#theme");
+  await page.click(".card");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.click("#theme");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+});
+
+async function uploadPair(page) {
+  await page.goto("./image/");
+  const files = await page.evaluate(() =>
+    [4, 0.25].map((ratio) => {
+      const c = document.createElement("canvas");
+      c.width = 400 * ratio;
+      c.height = 400;
+      return c.toDataURL().split(",")[1];
+    }),
+  );
+  await page
+    .locator("#files")
+    .setInputFiles(
+      files.map((data) => ({
+        name: "sample.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(data, "base64"),
+      })),
+    );
+}
+
+test("thumbnail opens a fixed empty pane, converts one and fits transparency", async ({
+  page,
+}) => {
+  await uploadPair(page);
+  for (const [index, ratio] of [4, 0.25].entries()) {
+    await page.locator(".thumb img").nth(index).click();
+    await expect(page.locator("#single")).toBeVisible();
+    const stage = page.locator(".stage").last();
+    const empty = await stage.boundingBox();
+    await page.click("#single");
+    await expect(stage.locator("img")).toBeVisible();
+    expect(await stage.boundingBox()).toEqual(empty);
+    for (const img of await page.locator(".stage img").all()) {
+      const box = await img.boundingBox();
+      expect(box.width / box.height).toBeCloseTo(ratio, 2);
+    }
+    await page.mouse.click(5, 5);
+    await expect(page.locator("dialog")).toBeHidden();
+    await expect(page.locator(".save:visible")).toHaveCount(index + 1);
+  }
+});
+
+test("save picker, cancellation and directory collision handling", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.writes = [];
+    const handle = (name) => ({
+      name,
+      createWritable: async () => ({
+        write: async (blob) => window.writes.push([name, blob.type]),
+        close: async () => {},
+      }),
+    });
+    window.showSaveFilePicker = async ({ suggestedName }) =>
+      handle(suggestedName);
+    window.showDirectoryPicker = async () => ({
+      name: "Pictures",
+      getFileHandle: async (name, opts) => {
+        if (!opts?.create && name !== "images.zip")
+          throw new DOMException("", "NotFoundError");
+        return handle(name);
+      },
+    });
+  });
+  await uploadPair(page);
+  await page.click("#run");
+  await page.locator(".save").first().click();
+  await expect(page.locator("#status")).toContainText("sample.webp");
+  await page.evaluate(() => {
+    window.showSaveFilePicker = async () => {
+      throw new DOMException("", "AbortError");
+    };
+  });
+  await page.locator(".save").last().click();
+  await expect(page.locator("#status")).toContainText("キャンセル");
+  await page.selectOption("#mode", "folder");
+  await expect(page.locator("#folderName")).toHaveText("Pictures");
+  await page.click("#zip");
+  await expect(page.locator("#status")).toContainText("images (2).zip");
+  expect(await page.evaluate(() => window.writes)).toEqual([
+    ["sample.webp", "image/webp"],
+    ["images (2).zip", "application/zip"],
+  ]);
 });

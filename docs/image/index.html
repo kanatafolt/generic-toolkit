@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>画像変換・軽量化 | Generic Toolkit</title>
     <link rel="icon" href="../logo.svg" />
+    <script src="../theme.js"></script>
     <link rel="stylesheet" href="../style.css" />
   </head>
   <body>
@@ -13,6 +14,7 @@
         <a class="brand" href="../"
           ><img src="../logo.svg" width="30" alt="" />Generic Toolkit</a
         >
+        <button class="plain" id="theme" aria-label="テーマ切り替え"></button>
         <a class="github" href="https://github.com/kanatafolt/generic-toolkit"
           >GitHub ↗</a
         >
@@ -79,6 +81,19 @@
           <button id="run" class="primary" disabled>一括変換　→</button>
         </fieldset>
       </div>
+      <div class="destination">
+        <label for="mode">保存先</label>
+        <select id="mode">
+          <option value="ask">保存時に選択</option>
+          <option value="folder">フォルダを事前指定</option>
+          <option value="download">ブラウザのダウンロード設定に従う</option>
+        </select>
+        <button id="folder" hidden>フォルダを選択</button>
+        <span id="folderName"></span>
+      </div>
+      <p id="fallback" class="note" hidden>
+        このブラウザでは保存先を直接指定できません。ブラウザのダウンロード設定で保存先を変更するか、保存場所を毎回確認する設定を有効にしてください。
+      </p>
       <p id="status" role="status"></p>
       <section id="queue" hidden>
         <div class="bar">
@@ -88,27 +103,30 @@
         </div>
         <div id="items"></div>
       </section>
-      <dialog>
+      <dialog aria-label="比較プレビュー">
         <div class="bar">
           <h2>比較プレビュー</h2>
           <button class="plain" id="close">閉じる ✕</button>
         </div>
         <div class="compare">
           <figure>
-            <img alt="変換前" />
+            <div class="stage"><img alt="変換前" /></div>
             <figcaption></figcaption>
           </figure>
           <figure>
-            <img alt="変換後" />
+            <div class="stage">
+              <img alt="変換後" /><button id="single">この画像を変換</button>
+            </div>
             <figcaption></figcaption>
           </figure>
         </div>
       </dialog>
       <template
         ><article>
-          <img alt="" />
+          <button class="thumb"><img alt="" /></button>
           <div><strong></strong><span></span></div>
-          <button class="plain preview">比較</button><a class="button">保存</a
+          <button class="plain preview">比較</button
+          ><button class="save">保存</button
           ><button class="plain remove" aria-label="削除">✕</button>
         </article></template
       >

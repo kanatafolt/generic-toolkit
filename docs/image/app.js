@@ -1,3 +1,4 @@
+import { saveFile } from "./save.js";
 import { optimizeImage, defaults } from "../lib/image.js";
 import "../vendor/fflate.js";
 
@@ -20,14 +21,15 @@ function refresh() {
   $("#run").disabled = busy || !items.size;
   $("#zip").hidden = done.length < 2;
   for (const control of document.querySelectorAll(
-    "fieldset, #pick, #clear, #zip, .remove",
+    "fieldset, #pick, #clear, #zip, .remove, .thumb, .preview, .save, #single, #folder",
   ))
     control.disabled = busy;
+  $("#mode").disabled = busy || $("#mode").options.length === 1;
 }
 function release(item) {
   if (item.result) URL.revokeObjectURL(item.url);
   item.result = null;
-  item.row.querySelector("a").hidden = item.row.querySelector(
+  item.row.querySelector(".save").hidden = item.row.querySelector(
     ".preview",
   ).hidden = true;
   item.row.querySelector("span").textContent = bytes(item.file.size);
@@ -39,27 +41,71 @@ function remove(item) {
   items.delete(item);
   status.textContent = "";
 }
-function compare(item) {
-  const r = item.result;
-  const figures = document.querySelectorAll("figure");
-  figures[0].querySelector("img").src = item.source;
-  figures[1].querySelector("img").src = item.url;
-  figures[0].querySelector("figcaption").textContent =
-    "変換前　" +
-    r.originalWidth +
-    " × " +
-    r.originalHeight +
-    "　" +
-    bytes(item.file.size);
-  figures[1].querySelector("figcaption").textContent =
-    "変換後　" + r.width + " × " + r.height + "　" + bytes(r.blob.size);
-  $("dialog").showModal();
+const dialog = $("dialog");
+const before = $("figure:first-child img");
+const after = $("figure:last-child img");
+const originalCaption = $("figure:first-child figcaption");
+const resultCaption = $("figure:last-child figcaption");
+let selected;
+
+function describe(label, width, height, size) {
+  return label + "　" + width + " × " + height + "　" + bytes(size);
 }
-$("#close").onclick = () => $("dialog").close();
-$("dialog").onclose = () =>
-  document
-    .querySelectorAll("figure img")
-    .forEach((img) => img.removeAttribute("src"));
+function showResult(item) {
+  const r = item.result;
+  after.hidden = !r;
+  $("#single").hidden = !!r;
+  if (r) {
+    after.style.setProperty("--ratio", r.width / r.height);
+    after.src = item.url;
+    resultCaption.textContent = describe(
+      "変換後",
+      r.width,
+      r.height,
+      r.blob.size,
+    );
+  } else {
+    after.removeAttribute("src");
+    resultCaption.textContent = "変換後";
+  }
+}
+function compare(item) {
+  selected = item;
+  originalCaption.textContent = "変換前　" + bytes(item.file.size);
+  before.onload = () => {
+    before.style.setProperty(
+      "--ratio",
+      before.naturalWidth / before.naturalHeight,
+    );
+    originalCaption.textContent = describe(
+      "変換前",
+      before.naturalWidth,
+      before.naturalHeight,
+      item.file.size,
+    );
+  };
+  before.src = item.source;
+  showResult(item);
+  dialog.showModal();
+}
+$("#close").onclick = () => dialog.close();
+dialog.onclick = (event) => {
+  if (event.target !== dialog) return;
+  const rect = dialog.getBoundingClientRect();
+  if (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  )
+    dialog.close();
+};
+dialog.onclose = () => {
+  selected = null;
+  before.removeAttribute("src");
+  after.removeAttribute("src");
+};
+$("#single").onclick = () => convert([selected]);
 function add(files) {
   if (busy) return;
   status.textContent = "";
@@ -73,7 +119,11 @@ function add(files) {
       remove(item);
       refresh();
     };
-    row.querySelector(".preview").onclick = () => compare(item);
+    const thumb = row.querySelector(".thumb");
+    thumb.setAttribute("aria-label", file.name + " の比較プレビュー");
+    thumb.onclick = row.querySelector(".preview").onclick = () => compare(item);
+    row.querySelector(".save").onclick = () =>
+      save(item.name, () => item.result.blob);
     release(item);
     $("#items").append(row);
   }
@@ -113,7 +163,8 @@ function uniqueName(name, used) {
   used.add(candidate.toLowerCase());
   return candidate;
 }
-$("#run").onclick = async () => {
+$("#run").onclick = () => convert([...items]);
+async function convert(batch) {
   const options = {
     format: $("#format").value,
     maxEdge: parseInt($("#size").value, 10),
@@ -123,20 +174,26 @@ $("#run").onclick = async () => {
   busy = true;
   refresh();
   let index = 0;
-  const used = new Set();
+  const used = new Set(
+    results()
+      .filter((item) => !batch.includes(item))
+      .map((item) => item.name.toLowerCase()),
+  );
   try {
-    for (const item of items) {
-      status.textContent = "変換中… " + ++index + " / " + items.size;
+    for (const item of batch) {
+      status.textContent = "変換中… " + ++index + " / " + batch.length;
+      if (selected === item) resultCaption.textContent = "変換中…";
       release(item);
       const info = item.row.querySelector("span");
       try {
         const r = await optimizeImage(item.file, options);
         item.result = r;
         item.url = URL.createObjectURL(r.blob);
-        const link = item.row.querySelector("a");
-        link.href = item.url;
-        link.download = uniqueName(r.name, used);
-        link.hidden = item.row.querySelector(".preview").hidden = false;
+        item.name = uniqueName(r.name, used);
+        item.row.querySelector(".save").hidden = item.row.querySelector(
+          ".preview",
+        ).hidden = false;
+        if (selected === item) showResult(item);
         const delta = Math.round(100 * (r.blob.size / item.file.size - 1));
         info.textContent =
           bytes(item.file.size) +
@@ -151,6 +208,7 @@ $("#run").onclick = async () => {
           r.height;
       } catch (error) {
         info.textContent = error.message;
+        if (selected === item) resultCaption.textContent = error.message;
       }
     }
     const done = results();
@@ -165,29 +223,28 @@ $("#run").onclick = async () => {
     busy = false;
     refresh();
   }
-};
-$("#zip").onclick = async () => {
+}
+async function save(name, makeBlob) {
   busy = true;
   refresh();
   try {
-    const files = Object.create(null);
-    for (const item of results())
-      files[item.row.querySelector("a").download] = new Uint8Array(
-        await item.result.blob.arrayBuffer(),
-      );
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([window.fflate.zipSync(files, { level: 0 })], {
-        type: "application/zip",
-      }),
-    );
-    link.download = "images.zip";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  } catch {
-    status.textContent = "ZIP 作成に失敗しました。個別に保存してください。";
+    status.textContent = await saveFile(name, makeBlob);
+  } catch (error) {
+    status.textContent =
+      error.name === "AbortError"
+        ? "保存をキャンセルしました。"
+        : "保存できませんでした。保存先や書き込み権限、空き容量をご確認ください。";
   } finally {
     busy = false;
     refresh();
   }
-};
+}
+$("#zip").onclick = () =>
+  save("images.zip", async () => {
+    const files = Object.create(null);
+    for (const item of results())
+      files[item.name] = new Uint8Array(await item.result.blob.arrayBuffer());
+    return new Blob([window.fflate.zipSync(files, { level: 0 })], {
+      type: "application/zip",
+    });
+  });
