@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 224">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ff8151"/><stop offset="1" stop-color="#ffe0a6"/></linearGradient>
+<clipPath id="frame"><rect width="170" height="119" rx="8"/></clipPath>
+</defs>
+<g transform="translate(41 47) rotate(-13 85 60)" stroke="#242833" stroke-width="3">
+<rect x="-9" y="-9" width="188" height="137" rx="15" fill="#fff"/>
+<rect width="170" height="119" rx="8" fill="#c6d6ff"/>
+<path d="M3 90l48-48 54 55" fill="#879bd4"/>
+</g>
+<g transform="translate(102 54) rotate(8 85 60)">
+<rect x="-6" y="-3" width="190" height="139" rx="16" fill="#252934"/>
+<rect x="-10" y="-10" width="190" height="139" rx="16" fill="white" stroke="#252934" stroke-width="3"/>
+<g clip-path="url(#frame)">
+<rect width="170" height="119" fill="url(#sky)"/>
+<circle cx="111" cy="43" r="24" fill="#fff4be"/>
+<path d="M0 85L41 37 93 84 138 52 170 72V119H0" fill="#de603c"/>
+<path d="M0 63L54 82 84 71 170 104V119H0" fill="#94454b"/>
+<path d="M0 108L69 87 103 91 170 68V119H0" fill="#343347"/>
+<path d="M38 26l7 2 6-5m8 10 6 1 5-4" fill="none" stroke="#343347" stroke-width="2"/>
+</g>
+</g>
+<path d="M287 15q2 20 20 22-18 2-20 22-3-20-21-22 18-2 21-22M52 168q2 13 15 15-13 2-15 16-2-14-15-16 13-2 15-15" fill="#ff6935" stroke="#272934" stroke-width="2.5"/>
+</svg>

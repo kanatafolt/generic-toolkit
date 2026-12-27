@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>画像変換・軽量化 | Generic Toolkit</title>
+    <link rel="icon" href="../logo.svg" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="../"
+          ><img src="../logo.svg" width="30" alt="" />Generic Toolkit</a
+        >
+        <a class="github" href="https://github.com/kanatafolt/generic-toolkit"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <a class="back" href="../">←　ツール一覧</a>
+      <h1>画像変換・軽量化</h1>
+      <p>
+        複数の画像をまとめて変換・圧縮できます。画像は端末内で処理されます。
+      </p>
+      <div class="layout">
+        <section>
+          <div class="drop dots" id="drop">
+            <img src="../art.svg" alt="" />
+            <strong>画像をドラッグ＆ドロップ</strong>
+            <span>PNG / JPEG / WebP / AVIF / GIF / BMP</span>
+            <button id="pick">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+              >
+                <path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5" /></svg
+              >画像を選択
+            </button>
+            <input
+              hidden
+              id="files"
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp"
+            />
+          </div>
+          <p class="note">アニメーション画像は先頭のフレームのみ変換します。</p>
+        </section>
+        <fieldset>
+          <h2>変換設定</h2>
+          <label for="format">出力形式</label
+          ><select id="format">
+            <option value="webp">WebP（推奨）</option>
+            <option value="jpg">JPEG（透明部分は白）</option>
+            <option value="png">PNG</option>
+          </select>
+          <label for="size">長辺の上限</label
+          ><select id="size">
+            <option>1920 px</option>
+            <option>2560 px</option>
+            <option>1280 px</option>
+            <option>800 px</option>
+            <option>4096 px</option>
+          </select>
+          <div id="lossy">
+            <label for="quality">画質 <output id="value">80</output></label>
+            <input id="quality" type="range" min="10" max="100" value="80" />
+            <label class="check"
+              ><input type="checkbox" id="auto" checked />400 KiB
+              を目安に自動調整</label
+            >
+          </div>
+          <button id="run" class="primary" disabled>一括変換　→</button>
+        </fieldset>
+      </div>
+      <p id="status" role="status"></p>
+      <section id="queue" hidden>
+        <div class="bar">
+          <h2 id="count"></h2>
+          <button id="zip" hidden>ZIP で一括保存</button
+          ><button class="plain" id="clear">すべて削除</button>
+        </div>
+        <div id="items"></div>
+      </section>
+      <dialog>
+        <div class="bar">
+          <h2>比較プレビュー</h2>
+          <button class="plain" id="close">閉じる ✕</button>
+        </div>
+        <div class="compare">
+          <figure>
+            <img alt="変換前" />
+            <figcaption></figcaption>
+          </figure>
+          <figure>
+            <img alt="変換後" />
+            <figcaption></figcaption>
+          </figure>
+        </div>
+      </dialog>
+      <template
+        ><article>
+          <img alt="" />
+          <div><strong></strong><span></span></div>
+          <button class="plain preview">比較</button><a class="button">保存</a
+          ><button class="plain remove" aria-label="削除">✕</button>
+        </article></template
+      >
+      <script type="module" src="./app.js"></script>
+    </main>
+    <footer>
+      <span>Generic Toolkit</span
+      ><span>ブラウザ内で処理 ・ サーバーへの送信なし</span>
+    </footer>
+  </body>
+</html>
